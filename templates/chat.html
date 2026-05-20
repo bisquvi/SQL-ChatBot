@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+  <meta charset="UTF-8">
+  <title>Veritabanı ChatBot</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: #0b0e11;
+      color: #ffffff;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .header {
+      background: #191b1f;
+      color: white;
+      padding: 15px 30px;
+      border-bottom: 1px solid #2d3035;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .header h2 {
+      font-size: 20px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+    }
+
+    .disconnect-btn {
+      background: #2d3035;
+      color: #b2b5be;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      transition: all 0.2s;
+      text-decoration: none;
+    }
+
+    .disconnect-btn:hover {
+      background: #3a3d42;
+      color: #ffffff;
+    }
+
+    .container {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      max-width: 1200px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    #chat {
+      flex: 1;
+      border: 1px solid #2d3035;
+      background: #191b1f;
+      padding: 20px;
+      overflow-y: auto;
+      border-radius: 12px;
+      margin-bottom: 20px;
+    }
+
+    #chat p {
+      margin: 10px 0;
+      line-height: 1.6;
+    }
+
+    #chat b {
+      color: #53fc18;
+      font-weight: 700;
+    }
+
+    .input-container {
+      display: flex;
+      gap: 10px;
+      background: #191b1f;
+      padding: 15px;
+      border-radius: 12px;
+      border: 1px solid #2d3035;
+    }
+
+    #input {
+      flex: 1;
+      padding: 12px 16px;
+      background-color: #0b0e11;
+      border: 1px solid #2d3035;
+      border-radius: 8px;
+      font-size: 14px;
+      color: #ffffff;
+      transition: border-color 0.2s;
+      font-family: 'Inter', sans-serif;
+    }
+
+    #input:focus {
+      outline: none;
+      border-color: #53fc18;
+    }
+
+    button {
+      padding: 12px 24px;
+      background-color: #53fc18;
+      color: #000000;
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.1s, background-color 0.2s;
+      font-family: 'Inter', sans-serif;
+    }
+
+    button:hover {
+      background-color: #46d415;
+      transform: translateY(-1px);
+    }
+
+    button:active {
+      transform: translateY(0);
+    }
+
+    #mic-btn {
+      padding: 12px 16px;
+      font-size: 18px;
+      background-color: #2d3035;
+      color: #ffffff;
+    }
+
+    #mic-btn:hover {
+      background-color: #3a3d42;
+    }
+
+    #mic-btn.is-recording {
+      background-color: #ff4646;
+      color: white;
+      animation: pulse 1.5s infinite;
+    }
+
+    @keyframes pulse {
+      0%,
+      100% {
+        box-shadow: 0 0 0 0 rgba(255, 70, 70, 0.4);
+      }
+
+      50% {
+        box-shadow: 0 0 0 10px rgba(255, 70, 70, 0);
+      }
+    }
+
+    #cancel-btn {
+      background-color: #ff4646;
+      padding: 12px 16px;
+      display: none;
+    }
+
+    #cancel-btn:hover {
+      background-color: #ff2222;
+    }
+
+    #cancel-btn.show {
+      display: block;
+    }
+
+    pre {
+      background: #0b0e11;
+      padding: 15px;
+      border-radius: 8px;
+      border-left: 4px solid #53fc18;
+      overflow-x: auto;
+      margin: 10px 0;
+      font-size: 13px;
+      line-height: 1.5;
+      color: #e0e0e0;
+    }
+
+    .message-user {
+      background: #2d3035;
+      padding: 12px 16px;
+      border-radius: 8px;
+      margin: 10px 0;
+      border-left: 4px solid #b2b5be;
+      color: #ffffff;
+    }
+
+    .message-bot {
+      background: rgba(83, 252, 24, 0.05);
+      padding: 12px 16px;
+      border-radius: 8px;
+      margin: 10px 0;
+      border-left: 4px solid #53fc18;
+      color: #ffffff;
+    }
+
+    .error-message {
+      background: rgba(255, 70, 70, 0.1);
+      color: #ff4646;
+      padding: 12px 16px;
+      border-radius: 8px;
+      margin: 10px 0;
+      border-left: 4px solid #ff4646;
+    }
+
+    .loading {
+      display: inline-block;
+      width: 16px;
+      height: 16px;
+      border: 2px solid rgba(83, 252, 24, 0.3);
+      border-top: 2px solid #53fc18;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+      0% {
+        transform: rotate(0deg);
+      }
+
+      100% {
+        transform: rotate(360deg);
+      }
+    }
+
+    ::-webkit-scrollbar {
+      width: 8px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: #0b0e11;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: #2d3035;
+      border-radius: 4px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: #3a3d42;
+    }
+
+    /* Tablo stilleri */
+    .result-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 10px 0;
+      background: #0b0e11;
+      border-radius: 8px;
+      overflow: hidden;
+      font-size: 13px;
+    }
+
+    .result-table th {
+      background: #2d3035;
+      color: #53fc18;
+      padding: 12px;
+      text-align: left;
+      font-weight: 600;
+      border-bottom: 2px solid #53fc18;
+    }
+
+    .result-table td {
+      padding: 10px 12px;
+      border-bottom: 1px solid #2d3035;
+      color: #e0e0e0;
+    }
+
+    .result-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .result-table tr:hover {
+      background: rgba(83, 252, 24, 0.05);
+    }
+
+    .table-container {
+      overflow-x: auto;
+      margin: 10px 0;
+      border-radius: 8px;
+      border: 1px solid #2d3035;
+    }
+
+    .no-data {
+      text-align: center;
+      padding: 20px;
+      color: #b2b5be;
+      font-style: italic;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="header">
+    <h2>SQL ChatBot</h2>
+    <a href="/disconnect" class="disconnect-btn">🔌 Bağlantıyı Kes</a>
+  </div>
+
+  <div class="container">
+    <div id="chat">
+      <div class="message-bot">
+        <b>Bot:</b> Merhaba! Veritabanınız hakkında sorular sorabilirsiniz. Örneğin: "Personel tablosundan yaş
+        ortalamasını getir"
+      </div>
+    </div>
+
+    <div class="input-container">
+      <input id="input" placeholder="Sorgunuzu yazın..." />
+      <button id="mic-btn" type="button">🎤</button>
+      <button id="cancel-btn" type="button">İptal</button>
+      <button id="send-btn" onclick="send()">Gönder</button>
+    </div>
+  </div>
+
+  <script>
+    // Global abort controller
+    let currentAbortController = null;
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    function scrollToBottom() {
+      const chat = document.getElementById("chat");
+      chat.scrollTop = chat.scrollHeight;
+    }
+
+    function showCancelButton(show) {
+      const cancelBtn = document.getElementById("cancel-btn");
+      if (show) {
+        cancelBtn.classList.add("show");
+      } else {
+        cancelBtn.classList.remove("show");
+      }
+    }
+
+    // İptal fonksiyonu
+    function cancelRequest() {
+      if (currentAbortController) {
+        currentAbortController.abort();
+        currentAbortController = null;
+      }
+      showCancelButton(false);
+      document.getElementById("send-btn").disabled = false;
+      console.log('İstek iptal edildi');
+    }
+
+    // İptal butonuna basınca
+    document.getElementById("cancel-btn").addEventListener("click", cancelRequest);
+
+    async function send() {
+      let msg = document.getElementById("input").value.trim();
+      if (!msg) return;
+
+      document.getElementById("chat").innerHTML += `
+        <div class="message-user"><b>Sen:</b> ${escapeHtml(msg)}</div>
+      `;
+      document.getElementById("input").value = "";
+
+      // Yükleniyor göstergesi
+      const loadingId = "loading-" + Date.now();
+      document.getElementById("chat").innerHTML += `
+        <div class="message-bot" id="${loadingId}">
+          <b>Bot:</b> <span class="loading"></span> Sorgunuz işleniyor...
+        </div>
+      `;
+      scrollToBottom();
+
+      // Gönder butonunu devre dışı bırak ve iptal butonunu göster
+      document.getElementById("send-btn").disabled = true;
+      showCancelButton(true);
+
+      // AbortController
+      currentAbortController = new AbortController();
+
+      try {
+        let res = await fetch("/ask", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message: msg }),
+          signal: currentAbortController.signal // İptal sinyali ekle
+        });
+
+        const loadingEl = document.getElementById(loadingId);
+        if (loadingEl) loadingEl.remove();
+
+        let data = await res.json();
+
+        if (data.result) {
+          // Sonuç formatını kontrol et
+          let resultHtml = '';
+          
+          if (Array.isArray(data.result) && data.result.length > 0) {
+            // Tablo formatında göster
+            const columns = Object.keys(data.result[0]);
+            resultHtml = `
+              <div class="table-container">
+                <table class="result-table">
+                  <thead>
+                    <tr>
+                      ${columns.map(col => `<th>${escapeHtml(col)}</th>`).join('')}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${data.result.map(row => `
+                      <tr>
+                        ${columns.map(col => `<td>${escapeHtml(String(row[col] ?? ''))}</td>`).join('')}
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            `;
+          } else if (Array.isArray(data.result) && data.result.length === 0) {
+            // Boş sonuç
+            resultHtml = '<div class="no-data">Sonuç bulunamadı</div>';
+          } else if (typeof data.result === 'string') {
+            // String mesaj (INSERT/UPDATE/DELETE sonuçları)
+            resultHtml = `<p>${escapeHtml(data.result)}</p>`;
+          } else {
+            // Diğer durumlar için JSON göster
+            resultHtml = `<pre>${escapeHtml(JSON.stringify(data.result, null, 2))}</pre>`;
+          }
+
+          document.getElementById("chat").innerHTML += `
+            <div class="message-bot">
+              <b>Bot:</b>
+              <pre><strong>SQL:</strong>
+${escapeHtml(data.sql)}</pre>
+              <div style="margin-top: 10px;"><strong>Sonuç:</strong></div>
+              ${resultHtml}
+            </div>
+          `;
+        } else {
+          document.getElementById("chat").innerHTML += `
+            <div class="error-message">
+              <b>Hata:</b> ${escapeHtml(data.error)}
+              ${data.sql ? `<pre>${escapeHtml(data.sql)}</pre>` : ''}
+            </div>
+          `;
+        }
+      } catch (error) {
+        const loadingEl = document.getElementById(loadingId);
+        if (loadingEl) loadingEl.remove();
+
+        // Eğer AbortError ise, kullanıcı iptal etti
+        if (error.name === 'AbortError') {
+          document.getElementById("chat").innerHTML += `
+            <div class="error-message">
+              <b>İptal:</b> Sorgu işlemi kullanıcı tarafından iptal edildi.
+            </div>
+          `;
+        } else {
+          document.getElementById("chat").innerHTML += `
+            <div class="error-message">
+              <b>Hata:</b> ${escapeHtml(error.message)}
+            </div>
+          `;
+        }
+      } finally {
+        // Temizle
+        currentAbortController = null;
+        document.getElementById("send-btn").disabled = false;
+        showCancelButton(false);
+      }
+
+      scrollToBottom();
+    }
+
+    // Enter tuşu ile gönder
+    document.getElementById("input").addEventListener("keypress", function (event) {
+      if (event.key === "Enter") {
+        send();
+      }
+    });
+
+    window.sendQuery = send;
+  </script>
+
+  <script type="module">
+    import VoiceInput from "/static/voiceInput.js";
+
+    const inputEl = document.getElementById("input");
+    const micBtn = document.getElementById("mic-btn");
+
+    // VoiceInput modülü - Manuel mod (autoSubmit: false)
+    const voiceInput = new VoiceInput({
+      buttonElement: micBtn,
+      lang: "tr-TR",
+      autoSubmit: false,
+      onText: (text) => {
+        inputEl.value = text;
+      },
+      onInterimText: (temp) => {
+        inputEl.value = temp;
+      }
+    });
+  </script>
+
+</body>
+
+</html>

@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <title>Veritabanı ChatBot - Bağlantı</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Inter', sans-serif; background: #0b0e11; color: #ffffff; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+    .login-container { background: #191b1f; padding: 40px; border-radius: 12px; border: 1px solid #2d3035; width: 100%; max-width: 450px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+    .login-container h2 { text-align: center; margin-bottom: 25px; color: #53fc18; font-weight: 700; }
+    .form-group { margin-bottom: 15px; }
+    label { display: block; margin-bottom: 5px; font-size: 13px; color: #b2b5be; }
+    input, select { width: 100%; padding: 12px; background: #0b0e11; border: 1px solid #2d3035; border-radius: 8px; color: white; font-family: 'Inter', sans-serif; transition: border-color 0.2s; }
+    input:focus, select:focus { outline: none; border-color: #53fc18; }
+    .checkbox-group { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; }
+    .checkbox-group input { width: auto; }
+    button { width: 100%; padding: 14px; background: #53fc18; color: #000; border: none; border-radius: 8px; font-size: 15px; font-weight: 700; cursor: pointer; transition: transform 0.1s, background-color 0.2s; margin-top: 10px; }
+    button:hover { background: #46d415; transform: translateY(-1px); }
+    button:active { transform: translateY(0); }
+    .error-msg { background: rgba(255, 70, 70, 0.1); color: #ff4646; padding: 12px; border-radius: 8px; border-left: 4px solid #ff4646; font-size: 13px; display: none; margin-bottom: 15px; }
+    .spinner { display: none; width: 16px; height: 16px; border: 2px solid rgba(0,0,0,0.3); border-top: 2px solid #000; border-radius: 50%; animation: spin 1s linear infinite; margin-left: 10px; vertical-align: middle; }
+    @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+
+  <div class="login-container">
+    <h2>DB Bağlantısı</h2>
+    <div class="error-msg" id="error-msg"></div>
+
+    <form id="connect-form">
+      <div class="form-group">
+        <label>Veritabanı Tipi</label>
+        <select id="db_type" onchange="toggleFields()">
+          <option value="postgres">PostgreSQL</option>
+          <option value="mysql">MySQL</option>
+          <option value="sqlite">SQLite</option>
+          <option value="mssql">MS SQL Server</option>
+        </select>
+      </div>
+
+      <div id="network-fields">
+        <div class="form-group">
+          <label>Host</label>
+          <input type="text" id="host" value="localhost">
+        </div>
+        <div class="form-group">
+          <label>Port</label>
+          <input type="text" id="port" value="5432">
+        </div>
+        <div class="checkbox-group" id="win-auth-group" style="display: none;">
+          <input type="checkbox" id="use_windows_auth">
+          <label for="use_windows_auth">Windows Authentication Kullan</label>
+        </div>
+        <div id="auth-fields">
+          <div class="form-group">
+            <label>Kullanıcı Adı</label>
+            <input type="text" id="user" value="postgres">
+          </div>
+          <div class="form-group">
+            <label>Şifre</label>
+            <input type="password" id="password">
+          </div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label id="dbname-label">Veritabanı Adı</label>
+        <input type="text" id="dbname" required>
+      </div>
+
+      <button type="submit" id="submit-btn">Bağlan <span class="spinner" id="spinner"></span></button>
+    </form>
+  </div>
+
+  <script>
+    function toggleFields() {
+      const type = document.getElementById('db_type').value;
+      const netFields = document.getElementById('network-fields');
+      const winAuthGrp = document.getElementById('win-auth-group');
+      const dbLabel = document.getElementById('dbname-label');
+      
+      if(type === 'sqlite') {
+        netFields.style.display = 'none';
+        dbLabel.textContent = 'Veritabanı Dosya Yolu (.db / .sqlite3)';
+      } else {
+        netFields.style.display = 'block';
+        dbLabel.textContent = 'Veritabanı Adı';
+        
+        if(type === 'mssql') {
+          winAuthGrp.style.display = 'flex';
+          document.getElementById('port').value = '1433';
+        } else {
+          winAuthGrp.style.display = 'none';
+          document.getElementById('port').value = type === 'postgres' ? '5432' : '3306';
+        }
+      }
+    }
+
+    document.getElementById('use_windows_auth').addEventListener('change', function(e) {
+      document.getElementById('auth-fields').style.display = e.target.checked ? 'none' : 'block';
+    });
+
+    document.getElementById('connect-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      
+      const btn = document.getElementById('submit-btn');
+      const spinner = document.getElementById('spinner');
+      const errorDiv = document.getElementById('error-msg');
+      
+      btn.disabled = true;
+      spinner.style.display = 'inline-block';
+      errorDiv.style.display = 'none';
+
+      const data = {
+        db_type: document.getElementById('db_type').value,
+        host: document.getElementById('host').value,
+        port: document.getElementById('port').value,
+        user: document.getElementById('user').value,
+        password: document.getElementById('password').value,
+        dbname: document.getElementById('dbname').value,
+        use_windows_auth: document.getElementById('use_windows_auth').checked
+      };
+
+      try {
+        const res = await fetch('/connect', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data)
+        });
+        
+        const result = await res.json();
+        if(result.success) {
+          window.location.href = '/chat';
+        } else {
+          errorDiv.textContent = result.message;
+          errorDiv.style.display = 'block';
+        }
+      } catch (err) {
+        errorDiv.textContent = "Sunucuya bağlanılamadı.";
+        errorDiv.style.display = 'block';
+      } finally {
+        btn.disabled = false;
+        spinner.style.display = 'none';
+      }
+    });
+
+    toggleFields();
+  </script>
+</body>
+</html>
